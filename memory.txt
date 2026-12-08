@@ -1,0 +1,7 @@
+Idle after launch (overlay visible, no drawer open)
+RSS KB:  57392
+======================================================================
+Cubby [2972]: 64-bit    Footprint: 16 MB (16384 bytes per page)
+======================================================================
+
+  Dirty      Clean  Reclaimable    Regions    Category

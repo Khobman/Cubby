@@ -79,7 +79,7 @@ struct SettingsRow<Control: View>: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(label)
+                    Text(label).lineLimit(1).fixedSize()
                     if let detail {
                         Text(detail).font(.system(size: 11.5)).foregroundStyle(.secondary)
                     }
@@ -107,9 +107,10 @@ struct SliderRow: View {
 
     var body: some View {
         SettingsRow(label: label, last: last) {
-            Slider(value: $value, in: range, step: step)
+            // Snap in the setter instead of using `step:`, which draws tick marks.
+            Slider(value: Binding(get: { value }, set: { value = (($0 / step).rounded() * step).clamped(to: range) }), in: range)
                 .controlSize(.small)
-                .frame(width: 160)
+                .frame(width: 130)
             Text(format(value))
                 .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -312,4 +313,8 @@ struct DesktopPreview: View {
         .shadow(color: .black.opacity(0.25), radius: 30, y: 14)
         .offset(x: 150, y: 90)
     }
+}
+
+extension Double {
+    func clamped(to range: ClosedRange<Double>) -> Double { Swift.min(Swift.max(self, range.lowerBound), range.upperBound) }
 }

@@ -103,76 +103,79 @@ struct OverviewPage: View {
         let lib = store.library
         let visible = store.visibleDrawers
         let missing = store.missing.count
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                PageHeader(title: "Overview",
-                           subtitle: "\(visible.count) drawers on your desktop · \(store.totalItems) items · nothing copied") {
-                    HStack(spacing: 8) {
-                        Button("Customize Look") { model.selection = .appearance }
-                        Button("New Drawer") { model.selection = .drawer(store.addDrawer()) }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    .controlSize(.large)
-                }
-
-                HStack(alignment: .top, spacing: 16) {
-                    Card(padding: 14) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Text("Your desktop").fontWeight(.semibold)
-                                Spacer()
-                                Text("\(lib.appearance.edge.title) edge · \(lib.interaction.openMode.title) to open")
-                                    .font(.system(size: 11.5)).foregroundStyle(.secondary)
-                            }
-                            DesktopPreview(appearance: lib.appearance, drawers: visible,
-                                           openDrawerID: visible.first(where: { !$0.items.isEmpty })?.id ?? visible.first?.id,
-                                           width: 540)
+        GeometryReader { geo in
+            let contentWidth = geo.size.width - 64
+            let previewWidth = min(max(contentWidth - 16 - 200 - 28, 340), 620)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    PageHeader(title: "Overview",
+                               subtitle: "\(visible.count) drawers on your desktop · \(store.totalItems) items · nothing copied") {
+                        HStack(spacing: 8) {
+                            Button("Customize Look") { model.selection = .appearance }
+                            Button("New Drawer") { model.selection = .drawer(store.addDrawer()) }
+                                .buttonStyle(.borderedProminent)
                         }
+                        .controlSize(.large)
                     }
-                    .fixedSize()
-                    VStack(spacing: 12) {
-                        StatTile(value: store.totalItems, label: "Items stored", symbol: "tray", color: .blue)
-                        StatTile(value: lib.drawers.count, label: "Drawers", symbol: "square.stack", color: .indigo)
-                        StatTile(value: missing, label: missing == 1 ? "Missing file" : "Missing files",
-                                 symbol: "exclamationmark.triangle", color: .orange)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
 
-                HStack(alignment: .top, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Drawers").fontWeight(.semibold)
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                            ForEach(lib.drawers) { drawer in
-                                DrawerCard(drawer: drawer) { model.selection = .drawer(drawer.id) }
-                            }
-                            Button { model.selection = .drawer(store.addDrawer()) } label: {
-                                VStack(spacing: 6) {
-                                    Image(systemName: "plus").font(.system(size: 16))
-                                    Text("New Drawer").font(.system(size: 12))
+                    HStack(alignment: .top, spacing: 16) {
+                        Card(padding: 14) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack {
+                                    Text("Your desktop").fontWeight(.semibold)
+                                    Spacer()
+                                    Text("\(lib.appearance.edge.title) edge · \(lib.interaction.openMode.title) to open")
+                                        .font(.system(size: 11.5)).foregroundStyle(.secondary)
                                 }
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, minHeight: 112)
-                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-                                .contentShape(Rectangle())
+                                DesktopPreview(appearance: lib.appearance, drawers: visible,
+                                               openDrawerID: (visible.max { $0.items.count < $1.items.count })?.id,
+                                               width: previewWidth)
                             }
-                            .buttonStyle(.plain)
+                            .frame(width: previewWidth)
                         }
+                        VStack(spacing: 12) {
+                            StatTile(value: store.totalItems, label: "Items stored", symbol: "tray", color: .blue)
+                            StatTile(value: lib.drawers.count, label: "Drawers", symbol: "square.stack", color: .indigo)
+                            StatTile(value: missing, label: missing == 1 ? "Missing file" : "Missing files",
+                                     symbol: "exclamationmark.triangle", color: .orange)
+                        }
+                        .frame(minWidth: 180, maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
-                    .layoutPriority(1.25)
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Recently added").fontWeight(.semibold)
-                        RecentList()
+                    HStack(alignment: .top, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Drawers").fontWeight(.semibold)
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: 10)], spacing: 10) {
+                                ForEach(lib.drawers) { drawer in
+                                    DrawerCard(drawer: drawer) { model.selection = .drawer(drawer.id) }
+                                }
+                                Button { model.selection = .drawer(store.addDrawer()) } label: {
+                                    VStack(spacing: 6) {
+                                        Image(systemName: "plus").font(.system(size: 16))
+                                        Text("New Drawer").font(.system(size: 12))
+                                    }
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity, minHeight: 112)
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Recently added").fontWeight(.semibold)
+                            RecentList()
+                        }
+                        .frame(width: min(max(contentWidth * 0.36, 260), 380))
                     }
-                    .frame(maxWidth: .infinity)
                 }
+                .padding(.horizontal, 32)
+                .padding(.top, 28)
+                .padding(.bottom, 28)
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 28)
-            .padding(.bottom, 28)
         }
     }
 }
@@ -192,7 +195,7 @@ struct StatTile: View {
                     .overlay(Image(systemName: symbol).font(.system(size: 15, weight: .medium)).foregroundStyle(color))
                 VStack(alignment: .leading, spacing: 0) {
                     Text("\(value)").font(.system(size: 22, weight: .bold).monospacedDigit())
-                    Text(label).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(label).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
             }

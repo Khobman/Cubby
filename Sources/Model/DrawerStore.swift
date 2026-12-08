@@ -265,30 +265,31 @@ final class DrawerStore: ObservableObject {
         let drawers = drawerID.flatMap { id in library.drawers.filter { $0.id == id } } ?? library.drawers
         let items = drawers.flatMap { d in d.items.filter { $0.kind != .link }.map { (d.id, $0) } }
         guard !items.isEmpty else { return }
-        Task.detached(priority: .utility) { [weak self] in
-            var gone = Set<UUID>()
-            var found = Set<UUID>()
-            var updates: [(UUID, UUID, Data, String)] = []
-            for (drawerID, item) in items {
-                let result = DrawerStore.resolve(item)
-                if let url = result.url {
-                    found.insert(item.id)
-                    if let data = result.refreshed { updates.append((drawerID, item.id, data, url.path)) }
-                    else if url.path != item.path, let data = item.bookmark { updates.append((drawerID, item.id, data, url.path)) }
-                } else {
-                    gone.insert(item.id)
-                }
-            }
-            await MainActor.run { [gone, found, updates] in
-                guard let store = self else { return }
-                store.missing.subtract(found)
-                store.missing.formUnion(gone)
-                for (d, itemID, data, path) in updates {
-                    store.update(d) { drawer in
-                        guard let i = drawer.items.firstIndex(where: { $0.id == itemID }) else { return }
-                        drawer.items[i].bookmark = data
-                        drawer.items[i].path = path
+        Task { [weak self] in
+            let result = await Task.detached(priority: .utility) { () -> (Set<UUID>, Set<UUID>, [(UUID, UUID, Data, String)]) in
+                var gone = Set<UUID>()
+                var found = Set<UUID>()
+                var updates: [(UUID, UUID, Data, String)] = []
+                for (drawerID, item) in items {
+                    let resolved = DrawerStore.resolve(item)
+                    if let url = resolved.url {
+                        found.insert(item.id)
+                        if let data = resolved.refreshed { updates.append((drawerID, item.id, data, url.path)) }
+                        else if url.path != item.path, let data = item.bookmark { updates.append((drawerID, item.id, data, url.path)) }
+                    } else {
+                        gone.insert(item.id)
                     }
+                }
+                return (gone, found, updates)
+            }.value
+            guard let self else { return }
+            self.missing.subtract(result.1)
+            self.missing.formUnion(result.0)
+            for (d, itemID, data, path) in result.2 {
+                self.update(d) { drawer in
+                    guard let i = drawer.items.firstIndex(where: { $0.id == itemID }) else { return }
+                    drawer.items[i].bookmark = data
+                    drawer.items[i].path = path
                 }
             }
         }

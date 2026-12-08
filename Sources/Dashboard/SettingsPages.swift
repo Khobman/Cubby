@@ -110,7 +110,7 @@ struct AppearancePage: View {
 
             SettingsGroup(title: "Motion") {
                 SettingsRow(label: "Preset") {
-                    Picker("", selection: $draft.animation) {
+                    Picker("", selection: $draft.motion) {
                         ForEach(AnimationPreset.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 230)

@@ -211,7 +211,7 @@ struct AppearanceSettings: Codable, Hashable {
     var border: BorderStyle = .hairline
     var shadow: Double = 0.55
     var font: FontStyle = .standard
-    var animation: AnimationPreset = .smooth
+    var motion: AnimationPreset = .smooth
     var speed: Double = 1.0
     var hover: HoverEffect = .nudge
 
@@ -220,7 +220,7 @@ struct AppearanceSettings: Codable, Hashable {
 
     var openAnimation: Animation? {
         let base: Animation?
-        switch animation {
+        switch motion {
         case .snappy: base = .spring(response: 0.26, dampingFraction: 0.86)
         case .smooth: base = .spring(response: 0.36, dampingFraction: 0.88)
         case .gentle: base = .spring(response: 0.52, dampingFraction: 0.86)
@@ -231,7 +231,7 @@ struct AppearanceSettings: Codable, Hashable {
 
     /// How long to keep the panel on screen while it animates closed.
     var closeDuration: Double {
-        switch animation {
+        switch motion {
         case .snappy: return 0.3 / speed
         case .smooth: return 0.42 / speed
         case .gentle: return 0.6 / speed
@@ -310,7 +310,7 @@ extension AppearanceSettings {
         border = c.value(.border, or: border)
         shadow = c.value(.shadow, or: shadow)
         font = c.value(.font, or: font)
-        animation = c.value(.animation, or: animation)
+        motion = c.value(.motion, or: motion)
         speed = c.value(.speed, or: speed)
         hover = c.value(.hover, or: hover)
     }

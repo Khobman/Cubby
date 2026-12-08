@@ -143,7 +143,7 @@ struct AppearancePage: View {
                     .pickerStyle(.segmented).labelsHidden().frame(width: 120)
                 }
                 let visible = store.visibleDrawers
-                let openID = visible.first(where: { !$0.items.isEmpty })?.id ?? visible.first?.id
+                let openID = (visible.max { $0.items.count < $1.items.count })?.id
                 DesktopPreview(appearance: draft, drawers: visible, openDrawerID: previewOpen ? openID : nil,
                                showWindow: false, width: max(geo.size.width - 52, 200))
                     .environment(\.colorScheme, draft.mode.colorScheme ?? (previewDark ? .dark : .light))
